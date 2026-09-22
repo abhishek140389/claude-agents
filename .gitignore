@@ -1,0 +1,17 @@
+# Deny by default — this directory holds a lot more than agent configs
+# (conversation history, session tokens, clipboard cache). Only explicitly
+# allowed paths below are tracked; anything new added to ~/.claude stays
+# untracked unless it's added to the allow-list here too.
+/*
+
+!/.gitignore
+!/agents/
+!/skills/
+!/CLAUDE.md
+
+# Anthropic's own built-in skills, auto-synced — not authored here, would
+# just churn the repo on every sync.
+/skills/synced/
+
+# OS/editor noise even inside allowed dirs
+.DS_Store
