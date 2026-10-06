@@ -8,6 +8,8 @@
 !/agents/
 !/skills/
 !/CLAUDE.md
+!/settings.json
+!/hooks/
 
 # Anthropic's own built-in skills, auto-synced — not authored here, would
 # just churn the repo on every sync.
