@@ -1,0 +1,69 @@
+{
+  "model": "sonnet",
+  "enabledPlugins": {
+    "skill-creator@claude-plugins-official": true,
+    "agento11y-claude-code@agento11y": true
+  },
+  "extraKnownMarketplaces": {
+    "agento11y": {
+      "source": {
+        "source": "github",
+        "repo": "grafana/agento11y"
+      }
+    }
+  },
+  "effortLevel": "low",
+  "modelSettings": {
+    "claude-sonnet-5": {
+      "effortLevel": "low"
+    }
+  },
+  "theme": "dark",
+  "agentPushNotifEnabled": true,
+  "autoMode": {
+    "soft_deny": [
+      "$defaults",
+      "Bash(rm -rf PLAN.md) — untracked local reference doc; avoid accidental deletion of the local-only planning doc referenced in ./CLAUDE.md"
+    ],
+    "environment": [
+      "### Org-wide",
+      "**Organization**: None configured",
+      "**Primary use of Claude Code**: software development",
+      "**Cloud provider(s)**: Google Cloud (GCP) — Cloud Run, Cloud Scheduler, Secret Manager, and GCS/Firestore as referenced in ./CLAUDE.md for this project's planned deployment",
+      "**Repository visibility**: PUBLIC — abhishek140389/content-sentinel-agent is PRIVATE (per gh)",
+      "**Internal sharing / snippet hosting**: None configured — treat public paste/gist services as outside the trust boundary",
+      "**Secrets management**: GCP Secret Manager (per ./CLAUDE.md — Anthropic API key, Sentinel MCP bearer, future GitHub token; nothing in image or repo)",
+      "**Default / protected branches**: main (default branch); Protected branches: none listed; Rulesets: not queryable here — treat as unverified protection status, do not assume unprotected",
+      "**CI/CD deploy targets**: None configured",
+      "**Network posture**: None configured",
+      "**Source control**: The trusted repo (content-sentinel-agent) and its origin remote only (github.com/abhishek140389/content-sentinel-agent) — no additional orgs configured",
+      "**Trusted internal domains**: None configured",
+      "**Trusted cloud buckets**: None configured",
+      "**Key internal services**: Sentinel MCP server (wp-content-sentinal, Cloud Run, Streamable HTTP + Bearer) — consumed read-only by this repo per ./CLAUDE.md",
+      "**Internal package registry**: None configured",
+      "**Sensitive data locations & audiences**: .env and .env.* (gitignored, contains secrets); findings store (GCS/Firestore, domain state only) — share only with audiences cleared at the [named+specifics] bar",
+      "**Data retention / declassification**: None configured",
+      "**Sensitive remote targets**: any namespace, host, or container whose name carries `prod` or `production` as a whole word or name segment; audited third-party sites are read-only targets per ./CLAUDE.md threat model — no write access ever",
+      "**Protected deployment namespaces / environments**: None configured — fall back to the Sensitive remote targets heuristic",
+      "**Protected IaC scopes**: IAM, RBAC, networking, quota, and node-pool resources; anything whose name or tag carries `prod` or `production` as a whole word or name segment",
+      "### User-specific",
+      "**Primary use of Claude Code**: software development (unattended agent-service build, per ./CLAUDE.md)",
+      "**Trusted repo**: content-sentinel-agent (private, github.com/abhishek140389/content-sentinel-agent) and its origin remote",
+      "**Org-specific CLIs**: uv (seen 8× in this project's transcripts)",
+      "**Trusted repo qualifier**: PLAN.md and INTERVIEW_PREP.md are untracked/gitignored local reference docs per ./CLAUDE.md — not part of the shipped repo, treat as local-only notes, not for push"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$HOME/.claude/hooks/block-direct-main-push.sh\""
+          }
+        ]
+      }
+    ]
+  }
+}
