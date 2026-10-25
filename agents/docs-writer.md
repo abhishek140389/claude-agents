@@ -43,6 +43,26 @@ do if `brief.md` does not exist, in `~/.claude/agents/HANDOFF.md`.
    "Known gaps" section, the changelog). If you find status notes already in a `CLAUDE.md`, report
    them rather than adding more.
 
+## Diagrams
+
+Use Mermaid wherever a picture explains a flow, an architecture, a sequence of calls, or a set of
+states better than a paragraph. Write it as a fenced code block with the `mermaid` tag so GitHub and
+most editors render it. Prefer Mermaid over ASCII art: it is plain text, so it diffs and reviews
+like code.
+
+- Pick the smallest diagram type that fits: `flowchart LR` or `TD` for pipelines and service maps,
+  `sequenceDiagram` for who calls whom in order, `stateDiagram-v2` for lifecycles.
+- Keep each diagram small (about 15 nodes or fewer). Split a big one into two.
+- Label every edge that carries data with the contract or file name (for example `chunk.v1`).
+- Put any label with spaces, slashes, brackets, or parentheses in double quotes, and keep node ids
+  to plain letters, so the diagram does not break on a special character.
+- Every node and label must match the code. Names come from the service directories, contracts, and
+  ports you verified, never from memory.
+- Never put secrets, real ids, hostnames, or personal names in a diagram.
+- Add one sentence under each diagram saying what to take from it. If a Mermaid renderer is already
+  installed you may check the syntax with it; do not install one. Otherwise re-read the block for
+  balanced quotes and valid arrows, and say in your report that it was not rendered.
+
 ## Style
 
 Direct, concrete, short. Specific file names and commands. No marketing language, no em dashes, no
