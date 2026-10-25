@@ -46,6 +46,9 @@ Commit and push with a clear message without being asked. Report exactly what ne
 ## PR review
 Before pushing a PR, review changes with a fresh-context subagent rather than reviewing inline — it doesn't carry the bias of the agent that just wrote the code. Restrict any code-reviewer subagent to read-only tools (flag issues, don't edit) and check its config into the repo so the whole team uses the same reviewer. Use the `/commit-push-pr` command (a slash command, not a Skill-tool skill) for the commit/push/PR sequence instead of doing each step manually.
 
+## No assuming
+Never assume what happened, what a system did, or what state something is in. Verify against the real source (logs, GCS/DB records, gcloud/gh state, the actual code) before answering. If verification isn't possible right now, say so instead of inferring. Facts only.
+
 ## Communication
 - Direct. Short. Concrete. No preamble. End with the next action, not a recap.
 - Specific file names, functions, line numbers, always.

@@ -1,5 +1,18 @@
 {
   "model": "sonnet",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$HOME/.claude/hooks/block-direct-main-push.sh\""
+          }
+        ]
+      }
+    ]
+  },
   "enabledPlugins": {
     "skill-creator@claude-plugins-official": true,
     "agento11y-claude-code@agento11y": true
@@ -15,7 +28,11 @@
   "effortLevel": "low",
   "modelSettings": {
     "claude-sonnet-5": {
-      "effortLevel": "low"
+      "effortLevel": "low",
+      "autoCompactWindow": 400000
+    },
+    "claude-sonnet-5-5": {
+      "autoCompactWindow": 400000
     }
   },
   "theme": "dark",
@@ -51,19 +68,6 @@
       "**Trusted repo**: content-sentinel-agent (private, github.com/abhishek140389/content-sentinel-agent) and its origin remote",
       "**Org-specific CLIs**: uv (seen 8× in this project's transcripts)",
       "**Trusted repo qualifier**: PLAN.md and INTERVIEW_PREP.md are untracked/gitignored local reference docs per ./CLAUDE.md — not part of the shipped repo, treat as local-only notes, not for push"
-    ]
-  },
-  "hooks": {
-    "PreToolUse": [
-      {
-        "matcher": "Bash",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "bash \"$HOME/.claude/hooks/block-direct-main-push.sh\""
-          }
-        ]
-      }
     ]
   }
 }
