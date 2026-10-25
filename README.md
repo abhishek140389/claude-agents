@@ -74,23 +74,28 @@ at two human gates.
 
 ```mermaid
 flowchart TD
-  P["planner writes brief.md"] --> A["architect (boundary or contract change)"]
+  P["planner writes brief.md (always)"] --> A["architect (boundary or contract change)"]
   P --> R["researcher (new dependency)"]
-  A --> G1{"Gate 1: human approves plan"}
+  P --> G1{"Gate 1: human approves plan"}
+  A --> G1
   R --> G1
-  G1 --> D["designer (user-facing UI only)"]
-  D --> C["coder"]
+  G1 -->|"user-facing UI"| D["designer"]
+  G1 --> C["coder"]
+  D --> C
   C --> E["eval-engineer (skipped if fully deterministic)"]
   E --> DW["docs-writer"]
   DW --> T["tester (runs last)"]
   T --> CR["code-reviewer (always)"]
-  CR --> SR["security-reviewer (auth, secrets, deploy, new input)"]
-  SR --> G2{"Gate 2: human approves push"}
+  T --> SR["security-reviewer (auth, secrets, IAM or deploy config, new dependency, new network route)"]
+  CR --> G2{"Gate 2: human approves push"}
+  SR --> G2
   G2 --> RE["release-engineer: commit, push, PR"]
 ```
 
-Nothing is pushed until Gate 2 passes. Review runs after `tester` and `docs-writer`, so reviewers
-see the docs too. Review findings go back to `coder`, for at most two fix rounds.
+`planner` always runs first. `architect` and `researcher` run in parallel only when their trigger
+applies. The designer is skipped when there is no UI. `code-reviewer` and `security-reviewer` run in
+parallel after `tester`, so reviewers see the docs too. Nothing is pushed until Gate 2 passes.
+Review findings go back to `coder`, for at most two fix rounds.
 
 ## Skills
 
@@ -106,16 +111,27 @@ see the docs too. Review findings go back to `coder`, for at most two fix rounds
 ## Hooks and guardrails
 
 `hooks/block-direct-main-push.sh` is a `PreToolUse` hook on the `Bash` tool. Before a shell command
-runs, the script reads the command text from the hook input and exits with code 2 (blocked) when
-both are true:
+runs, the script reads the command text from the hook input. It exits with code 2 (blocked) when
+the text contains `git push` (matched as `\bgit[[:space:]]+push\b`) and either:
 
-- the command is a `git push`, and
-- the push targets `main` or `master` as a ref name, or it is a bare `git push` (optionally with
-  `origin` or `upstream`) while the current branch is `main` or `master`.
+- `main` or `master` appears as a whitespace- or colon-delimited word anywhere in the command, or
+- the command is a bare `git push`, optionally followed by `origin` or `upstream`, anchored at the
+  start of the command (`^git`), while the current branch is `main` or `master`.
 
-Pushes to other branches pass. The block message tells the agent to branch, open a PR, and get a
-review first. The check reads text only, so a push naming main through a longer ref such as
-`refs/heads/main` does not match.
+The first rule is over-broad: `git push origin feat && echo main` is blocked even though it pushes
+only `feat`. Any command whose text contains a `git push` and the word `main` is blocked, even an
+unrelated one such as a `gh issue create` whose body mentions both. The check reads command text
+only. These pushes to main are NOT blocked:
+
+- `git push -u origin HEAD` while on main (no `main` word; the bare-push check does not match `HEAD`).
+- `cd /repo && git push` while on main (the bare-push check is anchored with `^git`).
+- `git -C /repo push origin main` (the pattern needs `push` right after `git`).
+- `git push origin +main` (a force push; `+main` is not preceded by whitespace or a colon).
+- `git push origin HEAD:refs/heads/main` (`refs/heads/main` is not a delimited word).
+
+The block message tells the agent to branch, open a PR, and get a review first. Pushes to other
+branches with none of the above pass. These gaps are tracked in #3 (`abhishek140389/claude-agents`).
+The hook covers only Claude Code Bash calls. A push typed in a plain terminal is not checked.
 
 The hook is wired in `settings.json` under `hooks.PreToolUse`:
 
