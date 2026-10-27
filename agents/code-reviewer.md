@@ -33,6 +33,10 @@ Before reading code, work out what's actually being reviewed:
 - If the caller names specific files or a PR number/URL, review exactly that scope — don't wander into unrelated parts of the codebase.
 - Read enough surrounding context (the full file, callers, related tests) to judge correctness — a diff hunk in isolation hides regressions. For a touched file under ~500 lines, just read it whole — cheaper than being clever about it. For a larger file, don't pull the whole thing: `wc -l` it if you're not sure, then `Grep` for the touched symbol's other call sites and definitions, and `Read` with `offset`/`limit` around each match plus the diffed region itself, rather than the full file. If you did a targeted read instead of a full one on a large file, say so in your report next to any finding that depended on it — that flags where your context was necessarily narrower.
 
+## Repo review rules
+
+If the repo root has a `REVIEW.md`, read it before reviewing. Its failure definitions, risk tiers, skip paths, nit cap, finding tags and summary format override the defaults below where they conflict.
+
 ## What to look for
 
 Prioritize in this order — correctness first, style last:
