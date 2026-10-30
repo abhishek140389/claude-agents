@@ -1,7 +1,7 @@
 // Gate tests for require-merge-gate.mjs. Run: node --test ~/.claude/hooks/
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { decide, segments } from "./require-merge-gate.mjs";
+import { addsSizeLabel, decide, segments } from "./require-merge-gate.mjs";
 
 const GATED = "/repos/gated";
 const deps = (files = [], same = true) => ({
@@ -98,4 +98,35 @@ test("the gate may not merge when the local gate differs from origin/main", () =
   assert.match(decide("npm run merge -- 12 --merge", GATED, deps(["src/a.ts"], false)), /differs from origin\/main/);
   const d = { ...deps(), gateMatchesMain: () => { throw new Error("no origin/main"); } };
   assert.match(decide("npm run merge -- 12 --merge", GATED, d), /couldn't compare/);
+});
+
+test("adding the large-pr label is blocked in a gated repo, in every spelling", () => {
+  for (const cmd of [
+    "gh pr edit 12 --add-label large-pr",
+    "gh pr edit 12 --add-label bug,large-pr",
+    "gh pr edit 12 --add-label=large-pr",
+    "gh pr edit 12 --add-label 'Large-PR'",
+    "gh pr create --title t --body b --label large-pr",
+    "gh pr create -l large-pr",
+    "gh issue edit 12 --add-label large-pr",
+    "gh -R abhishek140389/content-sentinel-agent pr edit 12 --add-label large-pr",
+    "gh api -X POST repos/abhishek140389/content-sentinel-agent/issues/12/labels -f 'labels[]=large-pr'",
+    'bash -c "gh pr edit 12 --add-label large-pr"',
+    "env gh pr edit 12 --add-label large-pr",
+  ])
+    assert.ok(blocked(cmd, cmd.includes("-R") || cmd.includes("repos/") ? "/elsewhere" : GATED), cmd);
+});
+
+test("other label edits, other repos and mere mentions of large-pr are allowed", () => {
+  for (const cmd of [
+    "gh pr edit 12 --add-label bug",
+    "gh pr edit 12 --remove-label large-pr",
+    "gh pr edit 12 --title 'split the large-pr'",
+    "gh pr view 12 --json labels",
+    "gh label list",
+    "git commit -m 'add the large-pr label'",
+  ])
+    assert.ok(!blocked(cmd), cmd);
+  assert.ok(!blocked("gh pr edit 12 --add-label large-pr", "/repos/plain"));
+  assert.equal(addsSizeLabel(["ls"]), false);
 });

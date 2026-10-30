@@ -2,6 +2,9 @@
 // PreToolUse hook (Bash). In a repo that has scripts/merge-gate.mjs:
 //   1. blocks a raw merge (`gh [flags] pr merge`, `gh api .../pulls/N/merge`)
 //      so the agent can only merge through the gate;
+//   3. blocks adding the `large-pr` label (gh pr/issue edit|create, gh api):
+//      that label is how a PR over the size limit gets past the gate, so a
+//      human applies it. Only a human approves an oversize PR.
 //   2. blocks running the gate with --merge on a PR that edits the gate
 //      itself (gate script, CI, git hooks, package.json, REVIEW.md). The PR's
 //      own copy of the gate is what runs, so such a PR could loosen its own
@@ -93,6 +96,31 @@ function ghCall(seg) {
   return { args, repo };
 }
 
+export const SIZE_LABEL = "large-pr";
+
+// True for `gh pr|issue edit|create` that adds SIZE_LABEL (--add-label, --label,
+// -l, comma lists, --flag=value) and for `gh api` calls that mention both
+// the label and a labels endpoint.
+export function addsSizeLabel(seg) {
+  const c = ghCall(seg);
+  if (!c) return false;
+  const a = c.args;
+  const has = (list) => list.split(",").some((x) => x.trim().toLowerCase() === SIZE_LABEL);
+  if ((a[0] === "pr" || a[0] === "issue") && (a[1] === "edit" || a[1] === "create")) {
+    for (let i = 2; i < a.length; i++) {
+      if (["--add-label", "--label", "-l"].includes(a[i])) {
+        if (a[i + 1] && has(a[i + 1])) return true;
+      } else {
+        const m = a[i].match(/^(?:--add-label|--label)=(.*)$/);
+        if (m && has(m[1])) return true;
+      }
+    }
+  }
+  if (a[0] === "api")
+    return a.some((t) => t.toLowerCase().includes(SIZE_LABEL)) && a.some((t) => /labels/i.test(t));
+  return false;
+}
+
 export function isRawMerge(seg) {
   const c = ghCall(seg);
   if (!c) return false;
@@ -139,6 +167,8 @@ export function decide(command, cwd, deps) {
     const gh = ghCall(raw);
     const targetGated = gh?.repo ? GATED_REPOS.includes(repoName(gh.repo)) : false;
     if (!targetGated && !deps.isGated(dir)) continue;
+    if (addsSizeLabel(raw))
+      return `Blocked: the "${SIZE_LABEL}" label approves a PR over the size limit, so a human applies it (GitHub UI or your own terminal).`;
     if (isRawMerge(raw))
       return "Blocked: this repo merges through its gate. Run: npm run merge -- <pr> --merge (see REVIEW.md).";
     const pr = gateMergePr(seg);
