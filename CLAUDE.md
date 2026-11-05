@@ -43,6 +43,13 @@ On high-stakes ambiguity (two plausible architectures, request contradicts exist
 ## After every task
 Commit and push with a clear message without being asked. Report exactly what needs restarting and the commands, or state that nothing does.
 
+## Branching and docs
+- Never create a new branch or worktree for docs, checklists, READMEs or follow-up edits.
+- Docs for feature or fix work go in that work's branch and PR, in the same diff.
+- Docs-only or housekeeping work uses the repo's ONE `chore/housekeeping` branch, reused every time. Missing: create it, no asking. Behind: fast-forward it to the default branch first. Neither case fits: ask, do not invent a branch.
+- Sentinel repos (content-sentinel-agent, content-sentinel-dashboard, wp-content-sentinal, sentinel-infra): every PR targets `dev` (the default branch). Only a merge commit of `dev` into `main` deploys, never squash or rebase. No direct merges to `main`.
+- The agent repo merges only via `npm run merge -- <pr> --merge`. A hook blocks the agent from merging PRs that touch `.github/`, `package.json`, the merge gate or `REVIEW.md`; a human merges those.
+
 ## PR review
 Before pushing a PR, review changes with a fresh-context subagent rather than reviewing inline — it doesn't carry the bias of the agent that just wrote the code. Restrict any code-reviewer subagent to read-only tools (flag issues, don't edit) and check its config into the repo so the whole team uses the same reviewer. Use the `/commit-push-pr` command (a slash command, not a Skill-tool skill) for the commit/push/PR sequence instead of doing each step manually.
 
