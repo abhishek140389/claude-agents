@@ -7,7 +7,7 @@ const GATED = "/repos/gated";
 const deps = (files = [], same = true) => ({
   isGated: (d) => d === GATED || d.startsWith(GATED + "/"),
   changedFiles: () => files,
-  gateMatchesMain: () => same,
+  gateMatchesDev: () => same,
 });
 const blocked = (cmd, cwd = GATED, d = deps()) => decide(cmd, cwd, d) !== null;
 
@@ -94,9 +94,9 @@ test("env, command and sh -c wrappers don't hide a raw merge", () => {
     assert.ok(blocked(cmd, cmd.startsWith("sh") ? "/elsewhere" : GATED), cmd);
 });
 
-test("the gate may not merge when the local gate differs from origin/main", () => {
-  assert.match(decide("npm run merge -- 12 --merge", GATED, deps(["src/a.ts"], false)), /differs from origin\/main/);
-  const d = { ...deps(), gateMatchesMain: () => { throw new Error("no origin/main"); } };
+test("the gate may not merge when the local gate differs from origin/dev", () => {
+  assert.match(decide("npm run merge -- 12 --merge", GATED, deps(["src/a.ts"], false)), /differs from origin\/dev/);
+  const d = { ...deps(), gateMatchesDev: () => { throw new Error("no origin/dev"); } };
   assert.match(decide("npm run merge -- 12 --merge", GATED, d), /couldn't compare/);
 });
 

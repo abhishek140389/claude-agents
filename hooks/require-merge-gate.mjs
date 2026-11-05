@@ -148,7 +148,7 @@ function resolveDir(base, dir) {
 // Pure decision. deps:
 //   isGated(dir) -> bool
 //   changedFiles(dir, pr) -> string[]      (throws on error)
-//   gateMatchesMain(dir) -> bool           (throws on error)
+//   gateMatchesDev(dir) -> bool           (throws on error)
 // Returns null to allow, or the block message.
 export function decide(command, cwd, deps) {
   let dir = cwd;
@@ -175,12 +175,12 @@ export function decide(command, cwd, deps) {
     if (pr) {
       let same;
       try {
-        same = deps.gateMatchesMain(dir);
+        same = deps.gateMatchesDev(dir);
       } catch (err) {
-        return `Blocked: couldn't compare the local gate with origin/main (${err.message}).`;
+        return `Blocked: couldn't compare the local gate with origin/dev (${err.message}).`;
       }
       if (!same)
-        return "Blocked: the local merge gate differs from origin/main (uncommitted, staged or branch changes). Run it from a clean main-equivalent gate, or a human merges.";
+        return "Blocked: the local merge gate differs from origin/dev (uncommitted, staged or branch changes). Run it from a clean dev-equivalent gate, or a human merges.";
       let files;
       try {
         files = deps.changedFiles(dir, pr);
@@ -209,10 +209,10 @@ const realDeps = {
     const m = r.status === 0 ? r.stdout.trim().match(/github\.com[:/](.+?)(\.git)?$/) : null;
     return !!m && GATED_REPOS.includes(m[1]);
   },
-  gateMatchesMain(dir) {
+  gateMatchesDev(dir) {
     const top = gitTop(dir);
-    // Exit 0 = same as origin/main, 1 = differs (worktree or index), else error.
-    const r = spawnSync("git", ["-C", top, "diff", "--quiet", "origin/main", "--", "scripts/merge-gate.mjs"], { encoding: "utf8" });
+    // Exit 0 = same as origin/dev, 1 = differs (worktree or index), else error.
+    const r = spawnSync("git", ["-C", top, "diff", "--quiet", "origin/dev", "--", "scripts/merge-gate.mjs"], { encoding: "utf8" });
     if (r.status === 0) return true;
     if (r.status === 1) return false;
     throw new Error(r.stderr.trim() || `git exit ${r.status}`);
