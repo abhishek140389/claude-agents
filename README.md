@@ -18,7 +18,7 @@ top-level file or directory stays untracked until it is added to the allow-list,
 | `settings.json` | Claude Code settings and the hook wiring. See [settings.json](#settingsjson). |
 | `agents/` | Subagent definitions (`*.md`), plus `HANDOFF.md` and `TOKEN-REVIEW.md`. |
 | `skills/` | Skills (`skills/<name>/SKILL.md`): `backfill`, `build`, `lib-research`. |
-| `hooks/` | Shell hook scripts referenced from `settings.json`. |
+| `hooks/` | `PreToolUse` hooks referenced from `settings.json`, with their tests (`node --test hooks/*.test.mjs`). |
 | `.gitignore` | The allow-list itself. |
 
 Not tracked: everything else, including `skills/synced/`. That directory holds Anthropic's built-in
@@ -110,36 +110,53 @@ Review findings go back to `coder`, for at most two fix rounds.
 
 ## Hooks and guardrails
 
-`hooks/block-direct-main-push.sh` is a `PreToolUse` hook on the `Bash` tool. Before a shell command
-runs, the script reads the command text from the hook input. It exits with code 2 (blocked) when
-the text contains `git push` (matched as `\bgit[[:space:]]+push\b`) and either:
+Two `PreToolUse` hooks on the `Bash` tool. Each exits 2 (blocked) with a message, 0 to allow.
+Unreadable hook input or an error while checking also exits 2. Only the main-push hook has a shell
+wrapper, so only it also blocks when `node` is missing or the script fails to load;
+`require-merge-gate.mjs` is run by `node` directly, and a load failure there exits 1 (not blocking).
 
-- `main` or `master` appears as a whitespace- or colon-delimited word anywhere in the command, or
-- the command is a bare `git push`, optionally followed by `origin` or `upstream`, anchored at the
-  start of the command (`^git`), while the current branch is `main` or `master`.
+Both read only real commands. The command text is split into simple commands, respecting quotes,
+`\` escapes and line continuations, `#` comments and `$((...))`; `$(...)` and backticks are checked,
+inside double quotes too; shell keywords (`if`, `then`, `do`, `{`, `!`) and prefix commands (`env`,
+`timeout`, `nice`, `nohup`, `sudo`, `exec`, `time`, `VAR=x`) are skipped; `sh/bash/zsh -c '...'` and
+`eval ...` are checked as their inner command. A heredoc body is skipped as data, unless a shell may
+read it (`bash <<EOF`, `ssh host <<EOF`, `cat <<EOF | bash`), and then it is checked as commands, as
+is a here-string to a shell (`bash <<< '...'`). They cover only Claude Code Bash calls: a command typed
+in a plain terminal, or a script that runs git or gh itself, is not checked. Tests:
+`node --test hooks/*.test.mjs`.
 
-The first rule is over-broad: `git push origin feat && echo main` is blocked even though it pushes
-only `feat`. Any command whose text contains a `git push` and the word `main` is blocked, even an
-unrelated one such as a `gh issue create` whose body mentions both. The check reads command text
-only. These pushes to main are NOT blocked:
+Known gaps (contrived; the hooks stop mistakes, not a determined bypass): `env -S '...'`, combined
+`sudo -iu`, `bash -c "$(cat)" <<EOF`, `xargs`, and commands built from variables (`$cmd`).
 
-- `git push -u origin HEAD` while on main (no `main` word; the bare-push check does not match `HEAD`).
-- `cd /repo && git push` while on main (the bare-push check is anchored with `^git`).
-- `git -C /repo push origin main` (the pattern needs `push` right after `git`).
-- `git push origin +main` (a force push; `+main` is not preceded by whitespace or a colon).
-- `git push origin HEAD:refs/heads/main` (`refs/heads/main` is not a delimited word).
+**`hooks/block-direct-main-push.sh`** (logic in `block-direct-main-push.mjs`) blocks any `git push`
+that would update `main` or `master`, in any repo:
 
-The block message tells the agent to branch, open a PR, and get a review first. Pushes to other
-branches with none of the above pass. These gaps are tracked in #3 (`abhishek140389/claude-agents`).
-The hook covers only Claude Code Bash calls. A push typed in a plain terminal is not checked.
+- an explicit destination in any spelling: `main`, `+main`, `HEAD:main`, `@:main`,
+  `x:refs/heads/main`, `x:heads/main`, `:main`, `--delete main`, with `git -C dir` or `/usr/bin/git`;
+- `HEAD`, `@`, or no refspec, while the current branch is `main`, or its push target (`@{push}`) is;
+- every-branch pushes: `--all`, `--mirror`, `--branches`, `:`, and wildcard refspecs.
 
-The hook is wired in `settings.json` under `hooks.PreToolUse`:
+Not covered: a bare push from another branch that `push.default=matching` or a `remote.<name>.push`
+refspec maps onto main.
+
+**`hooks/require-merge-gate.mjs`** applies to the repos in its `GATED_REPOS`
+(`content-sentinel-agent`, and the `agent-platform` monorepo, whose gate is
+`agents/sentinel/scripts/merge-gate.mjs`). In those repos it:
+
+- blocks every raw merge (`gh pr merge`, `gh api .../pulls/N/merge`) and names the gate command;
+- blocks adding the `large-pr` label, which only a human applies;
+- blocks a gate run with `--merge` when the local gate differs from `origin/dev`, or when the PR edits
+  gate tooling in any folder: `scripts/merge-gate*.mjs`, `scripts/pre-push*.mjs`, `.github/`,
+  `.githooks/`, any `package.json` or `REVIEW.md`. A human merges those.
+
+Wiring in `settings.json` under `hooks.PreToolUse`:
 
 ```json
 {
   "matcher": "Bash",
   "hooks": [
-    { "type": "command", "command": "bash \"$HOME/.claude/hooks/block-direct-main-push.sh\"" }
+    { "type": "command", "command": "bash \"$HOME/.claude/hooks/block-direct-main-push.sh\"" },
+    { "type": "command", "command": "node \"$HOME/.claude/hooks/require-merge-gate.mjs\"" }
   ]
 }
 ```
@@ -166,5 +183,5 @@ Top-level keys only. Values are not copied here.
   applies only in that repo. The global file covers: working standard, services-first architecture,
   LLM calls, latent vs deterministic work, tests and evals, tech choices, completion status,
   confusion protocol, safety, after every task, PR review, no assuming, and communication.
-- No build or deploy step exists in this repo. Verify changes by reading the diff and checking
-  `git status`.
+- No build or deploy step exists in this repo. Hook changes: run `node --test hooks/*.test.mjs`.
+  Everything else: read the diff and check `git status`.
