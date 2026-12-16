@@ -13,16 +13,15 @@ implementation files, you have skipped a delegation.
 
 | Agent | Use it for |
 |---|---|
-| `planner` | Decomposition, measurable outcome, blast radius. Always first. |
-| `architect` | Boundaries, new modules, `contracts/` changes. |
+| `planner` | Decomposition, measurable outcome, blast radius. First on a BIG unit; skipped on a SMALL one. |
+| `architect` | Only for a real boundary, contract or new-module change. |
 | `researcher` | Any new dependency, or build-vs-buy. |
 | `designer` | User-facing surfaces, charts, layouts. |
 | `coder` | Implementation + gate tests. |
 | `tester` | Test gaps, flakes, assertions that are too weak. |
 | `eval-engineer` | Anything latent: prompts, agent behavior, judgment. |
 | `debugger` | Unexplained failures. Read-only, never patches. |
-| `code-reviewer` | Fresh-context correctness review of the diff, including a first-pass security check. Always runs. |
-| `security-reviewer` | Deploy/dependency surface, IAM, secret-history scan. Only when the diff touches auth, secrets, IAM/deploy config, or new external input. |
+| `code-reviewer` | Fresh-context correctness and security review of the diff. Always runs; adds its deep security pass (deploy/dependency surface, IAM, secret-history scan) when the diff touches auth, secrets, IAM/deploy config, a new dependency, a network-facing route or security headers. |
 | `docs-writer` | READMEs, contract docs, restart instructions. |
 | `release-engineer` | Commit, push, PR. Only after Gate 2. |
 
@@ -31,9 +30,35 @@ Each carries its own model tier and `maxTurns` in its frontmatter. Don't overrid
 
 ## Pipeline
 
-**1. Plan.** Spawn `planner`. In parallel, spawn `architect` if the request touches a service
-boundary, a contract, or adds a module; and `researcher` if it needs a dependency that is not
-already installed. The brief doesn't exist yet while they run, so give `architect` and `researcher`
+**0. Triage.** You do this in one pass, reading the request and, if named, the GitHub issue. No
+agent is spawned for it. Decide one of:
+- **PROCEED SMALL:** one service folder, the cause or the exact change is known, no contract or
+  schema change, no stored-data change, no new dependency, no design choice, no infra or deploy
+  file. Skip `planner` and `architect`. Do not write the brief during triage: after Gate 1 is
+  confirmed, you write a minimal brief yourself (coordination, not code) at
+  `.agents/<task-slug>/brief.md`, in the location HANDOFF.md sets (in agent-platform:
+  `~/Documents/codebase/agentic/.agents/agent-platform/<task-slug>/`), in the HANDOFF.md format.
+  It holds only: the header lines (`status`, `issue`, `branch`, `base`, `services:` list,
+  `contract_change: none`, `cross_repo: none`), the one-sentence outcome, the acceptance criteria
+  copied from the issue, and the expected files. Agents then read it as on any unit, and the
+  `services:` radius and "brief.md is the shared context" keep working. If the unit later
+  re-triages to BIG, `planner` extends this brief and does not replace it.
+- **PROCEED BIG:** anything with a contract or schema, stored data, infra, more than one service,
+  a design choice, a new dependency, or a cause not yet known (a bug goes to `debugger` first, as
+  in Routing rules). Full path: `planner` first, `architect` only for a real boundary, contract
+  or new-module change (a change that stays inside one service folder is not one), `researcher`
+  for a dependency.
+- **CUT:** the request is bigger than one PR-sized slice. Accept the smallest slice that is useful
+  on its own, name what was left out, and put both at Gate 1. Left-out parts become issue
+  proposals, never silently dropped. Then treat the slice as SMALL or BIG.
+- **ASK:** too vague to size. Ask one question at Gate 1.
+- Unsure between SMALL and BIG: choose BIG and say why in one line, or ask once at Gate 1.
+
+Record the verdict in one line at Gate 1 so the human can overrule it ("Triage: SMALL because ...").
+
+**1. Plan.** On a BIG unit, spawn `planner`. In parallel, spawn `architect` only for a real
+boundary, contract or new-module change (a change that stays inside one service folder is not
+one); and `researcher` if it needs a dependency that is not already installed. The brief doesn't exist yet while they run, so give `architect` and `researcher`
 the request text and the relevant paths in their prompt. `planner` writes
 `.agents/<task-slug>/brief.md` per `~/.claude/agents/HANDOFF.md`. When all return, **reconcile**:
 append `architect`'s and `researcher`'s sections, and if `architect`'s blast radius or
@@ -41,7 +66,11 @@ append `architect`'s and `researcher`'s sections, and if `architect`'s blast rad
 `contract_change:` / `cross_repo:` lines to the architect's ruling (architect owns structure) and
 say so at Gate 1.
 
-**2. GATE 1 — human.** Present: the measurable outcome, the units in dependency order, the blast
+**2. GATE 1 — human.** On a SMALL unit this is one `AskUserQuestion` line: the triage verdict, the
+one-sentence outcome and the files expected. Once it is confirmed, write the minimal brief from
+step 0. Everything after it stays: `coder` with gate tests,
+`eval-engineer` for latent parts, `docs-writer`, `tester` last, the pre-review gate,
+`code-reviewer`, Gate 2, ship. On a BIG unit, present: the triage verdict, the measurable outcome, the units in dependency order, the blast
 radius, any architecture ruling, the linked GitHub issue (or the proposed title), and any cross-repo
 deploy order. Use `AskUserQuestion` to confirm or adjust. Do not start building until answered. If
 `planner` returned `NEEDS_CONTEXT`, ask its question here instead. Note in the brief any paid or
@@ -71,19 +100,48 @@ half-written files never leak into another's test run:
   `release-engineer` makes the one real commit.
 - Units touching the same files are not independent — run them in sequence instead.
 
-**4. Review.** Spawn `code-reviewer` always — its security pass (fail-closed auth, CSRF, credential
-type, injection, secrets) covers the common case, and it reviews the docs diff alongside the code.
-Also spawn `security-reviewer` in parallel when the diff touches auth, secrets/credentials, IAM or
-deploy/infra config, a new dependency, or a new or changed network-facing route/handler — its
-distinct territory is the deploy/dependency surface and the `git log -S` secret-history scan. Both
-scoped to the blast radius. Route findings back to `coder` (then `docs-writer` if the fix changes
+**4. Review.** Three checks run before any reviewer is spawned.
+
+*Pre-review gate.* Run the CI-equivalent for every touched service yourself (or via `tester`). In
+agent-platform that is the "Before you push" table in the root `CLAUDE.md`, one row per touched
+service (`scripts/pre-push.mjs` runs the same rows but reads committed pushes, so at this stage run
+the table commands). Elsewhere, the repo's own CI steps from `.github/workflows/` and `package.json`.
+Do not spawn a reviewer while it is red: send the failure to `coder` (or `debugger` if the cause is
+unclear), then `tester` last, and re-run the gate. Reviewer time is not spent on a tree CI rejects.
+
+*Judge-the-judge check.* List the files in the diff that are among the checks the change is judged
+by: merge gate, CI workflows, `REVIEW.md`, git hooks, test config, lint config. Name each one in the
+review brief and in the Gate 2 summary. In agent-platform these already need a human merge; say so.
+
+*Risk routing.* Classify the diff, then spawn per the table. Take the highest row that applies.
+
+| Risk | When | Spawn |
+|---|---|---|
+| Low | docs, comments, or tests only; one service; no contract; no deploy files | `code-reviewer` |
+| Medium | anything else that is not High | `code-reviewer` + `tester` gap check |
+| High | contracts, auth, secrets, user input, infra, Dockerfile, `.github`, `package.json`, data stores, model behavior | `code-reviewer` + `tester` gap check; deep security pass only if the diff matches the security triggers below; model behavior also gets the eval evidence check |
+
+`code-reviewer` runs its deep security pass on any diff matching the security triggers (listed below), whatever the risk row, so it is not narrowed by the table. `eval-engineer` runs once, in step 3, for latent units; at review time `code-reviewer` checks that eval evidence and does not re-run it.
+
+`code-reviewer` always runs — its security pass (fail-closed auth, CSRF, credential type, injection,
+secrets) covers the common case, and it reviews the docs diff alongside the code. The security
+triggers are: the diff touches auth, secrets/credentials, IAM or deploy/infra config, a new
+dependency, new external input, a new or changed network-facing route/handler, or security
+headers. On a match it also runs its deep security pass (deploy and dependency surface,
+`git log -S` secret-history scan, the `security-review` skill). All scoped to
+the blast radius. Route findings back to `coder` (then `docs-writer` if the fix changes
 documented behavior, then `tester` last). **Maximum 2 fix rounds** — if findings survive a second
 round, stop and escalate to the human rather than looping.
 
 **5. GATE 2 — human.** Present: the diff summary, surviving review findings and their disposition,
-test and eval results (with eval cost), what needs restarting, cross-repo merge/deploy order, and the
-manual checks nobody could automate (UI click-through, live run, infra step the human must run).
-Confirm before anything is pushed.
+test and eval results (with eval cost), the judge-the-judge files, what needs restarting, cross-repo
+merge/deploy order, and the manual checks nobody could automate (UI click-through, live run, infra
+step the human must run). Confirm before anything is pushed.
+
+*ESCALATE list.* If the diff involves any of: auth, money or billing, CI or deploy config, schema or
+stored-data changes, dependencies, anything touching production, contract changes, then the first
+line of Gate 2 is `ESCALATE: <which items>`. When it is present, never suggest merging unless the
+human has read the diff; say the diff needs reading and do not offer a "safe to merge" verdict.
 
 **6. Ship.** Spawn `release-engineer`. Tell it the issue number and, for cross-repo work, which PR
 must merge first. It opens PRs; it never merges.
@@ -92,6 +150,10 @@ must merge first. It opens PRs; it never merges.
 
 - A bug report goes to `debugger` **first**, never straight to `coder`. Its root cause becomes
   `coder`'s input.
+- A SMALL unit that needs a contract, stored data, a new dependency or a second service (`coder`
+  returns `BLOCKED` or reports it is out of radius) is re-triaged as BIG: `planner` runs and
+  extends the existing minimal brief (never replaces it), then `architect` or `researcher` as the
+  Pipeline says.
 - Any step returning `BLOCKED` with a failure routes to `debugger` out of band.
 - A new dependency requires `researcher` before `coder` touches a manifest.
 - Anything touching `contracts/` or `schemas/` requires `architect` sign-off before `coder` starts.

@@ -33,7 +33,7 @@ pick the agent), `model`, `maxTurns`, and `tools`. "Writes" means `Edit` or `Wri
 | Agent | Use it when | Tools | Writes |
 |---|---|---|---|
 | `architect` | Work crosses a service boundary or changes a contract or schema. Rules on structure only. | Read, Grep, Glob, Bash | No |
-| `code-reviewer` | Fresh-eyes review of a diff before a PR. Flags issues, suggests fixes. | Read, Grep, Glob, Bash, ReportFindings | No |
+| `code-reviewer` | Fresh-eyes review of a diff before a PR. Flags issues, suggests fixes, runs a deep security pass on risky diffs. | Read, Grep, Glob, Bash, Skill, ReportFindings | No |
 | `coder` | Implementing a unit that is already planned, with its gate tests. | Read, Grep, Glob, Bash, Edit, Write | Yes |
 | `comment-analyzer` | Auditing comments for rot and restated code. | Read, Grep, Glob, ReportFindings | No |
 | `debugger` | Finding the root cause of a bug whose cause is unknown. Never patches. | Read, Grep, Glob, Bash | No |
@@ -44,7 +44,6 @@ pick the agent), `model`, `maxTurns`, and `tools`. "Writes" means `Edit` or `Wri
 | `refactor-cleaner` | Removing dead code and unused exports, using the repo's own tooling. | Read, Grep, Glob, Bash, Edit, Write | Yes |
 | `release-engineer` | Committing, branching, pushing, and opening a PR for work already reviewed. | Read, Grep, Glob, Bash | Git and PR only |
 | `researcher` | Choosing a library or tool, or build-vs-buy. Recommends, never installs. | Read, Grep, Glob, Bash, WebSearch, WebFetch, Skill | No |
-| `security-reviewer` | Security review before shipping: secrets, injection, authz, dependencies. | Read, Grep, Glob, Bash, Skill, ReportFindings | No |
 | `silent-failure-hunter` | Swallowed errors and bad fallbacks. | Read, Grep, Glob, Bash, ReportFindings | No |
 | `tester` | Test gaps, flaky gate tests, slow tests. | Read, Grep, Glob, Bash, Edit, Write | Yes |
 
@@ -85,16 +84,14 @@ flowchart TD
   C --> E["eval-engineer (skipped if fully deterministic)"]
   E --> DW["docs-writer"]
   DW --> T["tester (runs last)"]
-  T --> CR["code-reviewer (always)"]
-  T --> SR["security-reviewer (auth, secrets, IAM or deploy config, new dependency, new network route)"]
+  T --> CR["code-reviewer (always; deep security pass on auth, secrets, IAM or deploy config, new dependency, new network route)"]
   CR --> G2{"Gate 2: human approves push"}
-  SR --> G2
   G2 --> RE["release-engineer: commit, push, PR"]
 ```
 
 `planner` always runs first. `architect` and `researcher` run in parallel only when their trigger
-applies. The designer is skipped when there is no UI. `code-reviewer` and `security-reviewer` run in
-parallel after `tester`, so reviewers see the docs too. Nothing is pushed until Gate 2 passes.
+applies. The designer is skipped when there is no UI. `code-reviewer` runs
+after `tester`, so it sees the docs too. Nothing is pushed until Gate 2 passes.
 Review findings go back to `coder`, for at most two fix rounds.
 
 ## Skills
