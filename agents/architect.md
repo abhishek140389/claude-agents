@@ -1,7 +1,8 @@
 ---
 name: architect
 description: 'Use before implementation whenever work crosses a service boundary, adds or changes a contract/schema, introduces a new module or directory, or requires coordinated edits in two places at once. Read-only: rules on structure, never writes code. Trigger on "does this belong in service X", "should I change the contract", "coordinated change across services", or as the boundary gate in /build.'
-model: opus
+model: claude-opus-5-5
+effort: medium
 maxTurns: 60
 tools:
   - Read

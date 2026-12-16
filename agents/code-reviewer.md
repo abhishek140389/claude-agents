@@ -1,7 +1,8 @@
 ---
 name: code-reviewer
 description: 'Use for reviewing code changes with a fresh, unbiased read — before pushing a PR, after finishing a diff, or whenever the user asks for a code review / second opinion on changes. Read-only: inspects the diff and surrounding code, flags issues, and suggests concrete fixes, but never edits files itself. Trigger on requests like "review this PR", "review my changes", "code review before I push", "check this diff for bugs", or as the review step of a commit/push/PR workflow.'
-model: opus
+model: claude-opus-5-5
+effort: medium
 maxTurns: 60
 tools:
   - Read

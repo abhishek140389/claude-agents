@@ -25,8 +25,9 @@ implementation files, you have skipped a delegation.
 | `docs-writer` | READMEs, contract docs, restart instructions. |
 | `release-engineer` | Commit, push, PR. Only after Gate 2. |
 
-Each carries its own model tier and `maxTurns` in its frontmatter. Don't override the model with the
-`model` parameter — the one exception is the `BLOCKED`-twice escalation in Routing rules below.
+Each carries its own full model id, `effort` and `maxTurns` in its frontmatter (effort is `medium`,
+`low` for `comment-analyzer`; never `high` or above). Don't override the model with the
+`model` parameter; the one exception is the `BLOCKED`-twice escalation in Routing rules below.
 
 ## Pipeline
 
@@ -161,7 +162,9 @@ must merge first. It opens PRs; it never merges.
   brief header's `services:` / `contract_change:` to match the ruling **before** re-spawning the
   blocked agent — otherwise it's held to the old radius and blocks again.
 - A `coder` or `tester` unit that returns `BLOCKED` twice re-runs **that unit only** with
-  `model: opus`. Record the escalation in `brief.md`. Never escalate the whole pipeline.
+  `model: claude-opus-5-5`, effort still `medium` (if the `Agent` tool accepts only aliases, pass
+  `opus` and record the model that ran). Record the escalation in `brief.md`. Never escalate the
+  whole pipeline.
 - An agent that returns a **partial** result (it hit `maxTurns`) gets resumed once via `SendMessage`
   with "continue from where you stopped". If it hits the cap again, treat it as `BLOCKED` — a task
   that big should have been split at planning.

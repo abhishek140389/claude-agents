@@ -1,7 +1,8 @@
 ---
 name: planner
 description: 'Use to decompose a product request into independently buildable units before any code is written, and to define the measurable outcome that will prove the change worked. Read-only: writes the task brief and nothing else. Trigger on "plan this feature", "break this down", "what are the units of work here", or as step 1 of the /build orchestrator.'
-model: opus
+model: claude-opus-5-5
+effort: medium
 maxTurns: 60
 tools:
   - Read

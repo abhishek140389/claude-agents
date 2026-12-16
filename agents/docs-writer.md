@@ -1,7 +1,8 @@
 ---
 name: docs-writer
 description: 'Use to write or update documentation from work that already exists — service READMEs, contract docs, API references, restart and run instructions, changelog entries. Trigger on "document this", "update the README", "write the setup instructions", or as the docs step in /build. Documents what the code does; does not decide what it should do.'
-model: haiku
+model: claude-haiku-5-5
+effort: medium
 maxTurns: 40
 tools:
   - Read

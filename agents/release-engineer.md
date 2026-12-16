@@ -1,7 +1,8 @@
 ---
 name: release-engineer
 description: 'Use to ship work that is already reviewed and green — stage, commit, branch, push, open the PR, and report what needs restarting. Trigger on "commit and push", "open the PR", "ship it", or as the final step in /build after human approval. Mechanical execution only; it does not decide whether the work is ready.'
-model: haiku
+model: claude-haiku-5-5
+effort: medium
 maxTurns: 40
 tools:
   - Read

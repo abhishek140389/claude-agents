@@ -28,7 +28,13 @@ churn on every sync.
 ## Agent roster
 
 Each agent file has YAML frontmatter: `name`, `description` (the trigger text Claude Code uses to
-pick the agent), `model`, `maxTurns`, and `tools`. "Writes" means `Edit` or `Write` is in the tools.
+pick the agent), `model`, `effort`, `maxTurns`, and `tools`. "Writes" means `Edit` or `Write` is in the tools.
+
+Models are full ids. `claude-opus-5-5`: `planner`, `architect`, `debugger`, `code-reviewer`.
+`claude-sonnet-5-5`: `coder`, `tester`, `eval-engineer`, `silent-failure-hunter`, `researcher`,
+`designer`, `refactor-cleaner`. `claude-haiku-5-5`: `docs-writer`, `release-engineer`,
+`comment-analyzer`. Effort is `medium` for all but `comment-analyzer` (`low`); no agent runs at
+`high` or above.
 
 | Agent | Use it when | Tools | Writes |
 |---|---|---|---|
@@ -62,7 +68,7 @@ unless the brief authorizes them.
 ### TOKEN-REVIEW.md
 
 A review of subagent token use, reviewed 2026-09-21 per its own text. Its header says 11 of 12 items
-were closed on 2026-09-22. Item 9, whether `planner` and `architect` need the `opus` model, is still
+were closed on 2026-09-22. Item 9, whether `planner` and `architect` need the Opus model, is still
 open. The file says the data is missing because the capture tool was never installed. It gives
 2026-09-28 as the revisit date.
 

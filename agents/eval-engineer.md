@@ -1,7 +1,8 @@
 ---
 name: eval-engineer
 description: 'Use for anything latent — LLM prompts, agent behavior, classification, summarization, judgment calls — to build the eval suite and pass threshold that proves it works. Trigger on "how do we measure this prompt", "add evals", "is this agent good enough to ship", "set a pass threshold", or as the eval step in /build. Every feature and bug fix touching model behavior needs this agent.'
-model: sonnet
+model: claude-sonnet-5-5
+effort: medium
 maxTurns: 60
 tools:
   - Read

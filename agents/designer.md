@@ -1,7 +1,8 @@
 ---
 name: designer
 description: 'Use for UI, UX, and visual output — screen designs, mockups, layouts, landing pages, dashboards, charts, and any user-facing surface — before or alongside implementation. Trigger on "design this screen", "mock up the UI", "what should this look like", "build a dashboard", "chart this data", or as the design step in /build.'
-model: sonnet
+model: claude-sonnet-5-5
+effort: medium
 maxTurns: 60
 tools:
   - Read

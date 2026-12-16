@@ -1,7 +1,8 @@
 ---
 name: coder
 description: 'Use to implement a unit of work that has already been planned and scoped — features, refactors, and fixes whose root cause is already known. Writes the code and its gate tests in the same diff. Trigger on "implement this", "build the unit in the brief", "apply this fix", or as the implementation step in /build. For an unexplained bug, use debugger first.'
-model: sonnet
+model: claude-sonnet-5-5
+effort: medium
 maxTurns: 80
 tools:
   - Read

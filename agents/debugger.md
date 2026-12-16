@@ -1,7 +1,8 @@
 ---
 name: debugger
 description: 'Use for any bug whose cause is not yet known — a failing test, a crash, wrong output, a flake, a production incident. Investigates and reports root cause; never patches. Trigger on "why is this failing", "this test breaks intermittently", "debug this", "find the root cause", or whenever a build step reports BLOCKED with a failure. Route bugs here BEFORE coder.'
-model: opus
+model: claude-opus-5-5
+effort: medium
 maxTurns: 60
 tools:
   - Read

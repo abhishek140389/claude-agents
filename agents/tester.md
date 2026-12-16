@@ -1,7 +1,8 @@
 ---
 name: tester
 description: 'Use to find the gaps in a test suite and close them — after an implementation lands, when a bug escaped to production, or when tests pass but confidence is low. Also use to diagnose flaky or slow gate tests. Trigger on "what is untested here", "add tests for this", "this test is flaky", "why did this bug get through", or as the test step in /build.'
-model: sonnet
+model: claude-sonnet-5-5
+effort: medium
 maxTurns: 80
 tools:
   - Read
