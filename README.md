@@ -28,7 +28,7 @@ churn on every sync.
 ## Agent roster
 
 Each agent file has YAML frontmatter: `name`, `description` (the trigger text Claude Code uses to
-pick the agent), `model`, `maxTurns`, and `tools`. "Writes" means `Edit` or `Write` is in the tools.
+pick the agent), `model`, `effort` (optional), `maxTurns`, and `tools`. "Writes" means `Edit` or `Write` is in the tools.
 
 | Agent | Use it when | Tools | Writes |
 |---|---|---|---|
@@ -40,6 +40,7 @@ pick the agent), `model`, `maxTurns`, and `tools`. "Writes" means `Edit` or `Wri
 | `designer` | UI, UX, layouts, dashboards, charts. | Read, Grep, Glob, Bash, Edit, Write, Skill, Artifact | Yes |
 | `docs-writer` | Writing or updating docs from existing work. Does not decide behavior. | Read, Grep, Glob, Bash, Edit, Write | Yes |
 | `eval-engineer` | Anything latent: prompts, agent behavior, judgment calls. Builds evals and a pass threshold. | Read, Grep, Glob, Bash, Edit, Write | Yes |
+| `intake-planner` | Proposing a bounded work-package scope as fenced JSON from an untrusted issue description (`npm run issue` in Vyuha). | Read, Grep, Glob, Bash | No |
 | `planner` | Splitting a request into buildable units and defining the measurable outcome. | Read, Grep, Glob, Bash, Write | Brief only |
 | `refactor-cleaner` | Removing dead code and unused exports, using the repo's own tooling. | Read, Grep, Glob, Bash, Edit, Write | Yes |
 | `release-engineer` | Committing, branching, pushing, and opening a PR for work already reviewed. | Read, Grep, Glob, Bash | Git and PR only |
