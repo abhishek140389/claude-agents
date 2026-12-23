@@ -19,6 +19,7 @@ top-level file or directory stays untracked until it is added to the allow-list,
 | `agents/` | Subagent definitions (`*.md`), plus `HANDOFF.md` and `TOKEN-REVIEW.md`. |
 | `skills/` | Skills (`skills/<name>/SKILL.md`): `backfill`, `build`, `lib-research`. |
 | `hooks/` | `PreToolUse` hooks referenced from `settings.json`, with their tests (`node --test hooks/*.test.mjs`). |
+| `.github/` | Shared PR checks, CODEOWNERS, PR template, SECURITY.md and Dependabot config. |
 | `.gitignore` | The allow-list itself. |
 
 Not tracked: everything else, including `skills/synced/`. That directory holds Anthropic's built-in
