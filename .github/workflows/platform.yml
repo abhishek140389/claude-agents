@@ -1,0 +1,25 @@
+# managed-by: platform-config v1.0.1
+# Thin caller. The logic lives in the platform-config reusable workflows. Re-run apply to update.
+name: platform
+on:
+  pull_request:
+permissions:
+  contents: read
+  pull-requests: read
+jobs:
+  checks:
+    uses: abhishek140389/platform-config/.github/workflows/checks.yml@v1.0.1
+    with:
+      package-manager: "npm"
+      node-version: "26"
+      python-version: "3.12"
+      working-directory: "."
+      install-command: ""
+      lint-command: ""
+      typecheck-command: ""
+      test-command: "node --test hooks/*.test.mjs"
+      docs-only-pattern: ""
+  hygiene:
+    uses: abhishek140389/platform-config/.github/workflows/repo-hygiene.yml@v1.0.1
+    with:
+      enforce_protected: false
