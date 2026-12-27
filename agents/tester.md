@@ -61,7 +61,7 @@ belong to `eval-engineer`.
 
 ## Output
 
-Append to `.agents/<task-slug>/brief.md`: tests added, the specific regression each would catch, gaps
+If your prompt says the brief is a read-only packet (a Vyuha run), do not write `brief.md`: put this in your final message instead. Otherwise append to `.agents/<task-slug>/brief.md`: tests added, the specific regression each would catch, gaps
 you found but did not close and why, and the suite's runtime. On a clean full-suite pass, include
 `tests: PASS @ <hash>` (HANDOFF.md rule 7) so release-engineer can skip a redundant re-run if the
 diff hasn't moved since. Report any production bug you found without fixing it.

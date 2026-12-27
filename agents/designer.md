@@ -57,7 +57,7 @@ is wrong even if it renders.
 
 ## Output
 
-Append your section to `.agents/<task-slug>/brief.md`: what you designed, where the files are, the
+If your prompt says the brief is a read-only packet (a Vyuha run), do not write `brief.md`: put your section in your final message instead. Otherwise append your section to `.agents/<task-slug>/brief.md`: what you designed, where the files are, the
 states covered, and the decisions `coder` must not silently change.
 
 End with exactly one status: `DONE` / `DONE_WITH_CONCERNS` / `BLOCKED` / `NEEDS_CONTEXT`.

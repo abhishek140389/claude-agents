@@ -60,7 +60,7 @@ with an LLM is a design error, not a measurement problem.
 
 ## Output
 
-Append to `.agents/<task-slug>/brief.md`: the threshold and why it is set there, dataset size and
+If your prompt says the brief is a read-only packet (a Vyuha run), do not write `brief.md`: put this in your final message instead. Otherwise append to `.agents/<task-slug>/brief.md`: the threshold and why it is set there, dataset size and
 where it lives, the grading method per case type, the baseline (median and spread over k runs, or
 "not run — needs authorization, est. $X"), cost per run, and the command to run the suite.
 

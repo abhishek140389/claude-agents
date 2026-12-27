@@ -25,7 +25,9 @@ decisions / findings / files touched
 2. **Append your own section. Never edit another agent's section.** If you disagree with an earlier
    section, say so in yours. If the orchestrator tells you you're running in parallel with another
    writer, or in a worktree, return your section in your final report instead of editing `brief.md`
-   — the orchestrator appends it, so two agents never write the same file at once.
+   — the orchestrator appends it, so two agents never write the same file at once. Likewise if your
+   prompt says the brief is a read-only packet (a Vyuha run): do not write `brief.md`, return your
+   section in your final message.
 3. **Never write outside `services:`.** If the work genuinely requires it, stop and report
    `BLOCKED` — widening the blast radius is an architecture decision and belongs to `architect`.
 4. **Report conclusions, not dumps.** Cite `file.ts:42`. Never paste whole files or diffs back to

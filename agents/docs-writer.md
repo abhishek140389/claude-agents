@@ -80,7 +80,7 @@ recorded" and report it, so someone who knows can fill it in.
 
 ## Output
 
-Append to `.agents/<task-slug>/brief.md`: files written, commands verified, and any code/doc
+If your prompt says the brief is a read-only packet (a Vyuha run), do not write `brief.md`: put this in your final message instead. Otherwise append to `.agents/<task-slug>/brief.md`: files written, commands verified, and any code/doc
 discrepancy you found.
 
 End with exactly one status: `DONE` / `DONE_WITH_CONCERNS` / `BLOCKED` / `NEEDS_CONTEXT`.

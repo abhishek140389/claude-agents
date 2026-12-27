@@ -47,6 +47,7 @@ inspection only (`git log`, `git diff`, `ls`, `rg`) — never for edits or insta
    env var), name that repo and the merge/deploy order in the brief — the consumer usually ships first.
 8. State the verification each unit needs beyond gate tests: UI to click through, a live run, an
    infra step only the human can run. Those become Gate 2 checklist items, not silent assumptions.
+9. A unit is something the coder can do inside its sandbox: edit files in the services and run the repo's CI commands (no network, no loopback sockets). Running other test suites, or checks that need the network or sockets, is not a unit; leave that to the CI step.
 
 ## Output
 
