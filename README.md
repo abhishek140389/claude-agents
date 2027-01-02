@@ -18,7 +18,8 @@ top-level file or directory stays untracked until it is added to the allow-list,
 | `settings.json` | Claude Code settings and the hook wiring. See [settings.json](#settingsjson). |
 | `agents/` | Subagent definitions (`*.md`), plus `HANDOFF.md` and `TOKEN-REVIEW.md`. |
 | `skills/` | Skills (`skills/<name>/SKILL.md`): `backfill`, `build`, `lib-research`. |
-| `hooks/` | Shell hook scripts referenced from `settings.json`. |
+| `hooks/` | `PreToolUse` hooks referenced from `settings.json`, with their tests (`node --test hooks/*.test.mjs`). |
+| `.github/` | Shared PR checks, CODEOWNERS, PR template, SECURITY.md and Dependabot config. |
 | `.gitignore` | The allow-list itself. |
 
 Not tracked: everything else, including `skills/synced/`. That directory holds Anthropic's built-in
@@ -28,7 +29,7 @@ churn on every sync.
 ## Agent roster
 
 Each agent file has YAML frontmatter: `name`, `description` (the trigger text Claude Code uses to
-pick the agent), `model`, `effort`, `maxTurns`, and `tools`. "Writes" means `Edit` or `Write` is in the tools.
+pick the agent), `model`, `effort` (optional), `maxTurns`, and `tools`. "Writes" means `Edit` or `Write` is in the tools.
 
 Models are full ids. `claude-opus-5-5`: `planner`, `architect`, `debugger`, `code-reviewer`.
 `claude-sonnet-5-5`: `coder`, `tester`, `eval-engineer`, `silent-failure-hunter`, `researcher`,
@@ -39,6 +40,8 @@ Models are full ids. `claude-opus-5-5`: `planner`, `architect`, `debugger`, `cod
 | Agent | Use it when | Tools | Writes |
 |---|---|---|---|
 | `architect` | Work crosses a service boundary or changes a contract or schema. Rules on structure only. | Read, Grep, Glob, Bash | No |
+| `builder` | One piece of a ticket in the Vyuha flow: reproduce, smallest fix, a test that fails without it. Reports as JSON, never commits. | Read, Grep, Glob, Bash, Edit, Write | Yes |
+| `checker` | Independent check of one whole ticket with its own probes in `probe/`, from the ticket text and the code before and after only. | Read, Grep, Glob, Bash, Edit, Write | `probe/` only |
 | `code-reviewer` | Fresh-eyes review of a diff before a PR. Flags issues, suggests fixes, runs a deep security pass on risky diffs. | Read, Grep, Glob, Bash, Skill, ReportFindings | No |
 | `coder` | Implementing a unit that is already planned, with its gate tests. | Read, Grep, Glob, Bash, Edit, Write | Yes |
 | `comment-analyzer` | Auditing comments for rot and restated code. | Read, Grep, Glob, ReportFindings | No |
@@ -46,6 +49,7 @@ Models are full ids. `claude-opus-5-5`: `planner`, `architect`, `debugger`, `cod
 | `designer` | UI, UX, layouts, dashboards, charts. | Read, Grep, Glob, Bash, Edit, Write, Skill, Artifact | Yes |
 | `docs-writer` | Writing or updating docs from existing work. Does not decide behavior. | Read, Grep, Glob, Bash, Edit, Write | Yes |
 | `eval-engineer` | Anything latent: prompts, agent behavior, judgment calls. Builds evals and a pass threshold. | Read, Grep, Glob, Bash, Edit, Write | Yes |
+| `intake-planner` | Proposing a bounded work-package scope as fenced JSON from an untrusted issue description (`npm run issue` in Vyuha). | Read, Grep, Glob, Bash | No |
 | `planner` | Splitting a request into buildable units and defining the measurable outcome. | Read, Grep, Glob, Bash, Write | Brief only |
 | `refactor-cleaner` | Removing dead code and unused exports, using the repo's own tooling. | Read, Grep, Glob, Bash, Edit, Write | Yes |
 | `release-engineer` | Committing, branching, pushing, and opening a PR for work already reviewed. | Read, Grep, Glob, Bash | Git and PR only |
@@ -59,8 +63,8 @@ report instead of searching for it.
 
 ### HANDOFF.md
 
-The shared-state contract for agents. Each task gets `.agents/<task-slug>/brief.md` in the repo being
-worked on. Agents read the brief first, append only their own section, and write only inside the
+The shared-state contract for agents. Each task gets `../.agents/<repo-name>/<task-slug>/brief.md`
+outside the repo being worked on. Agents read the brief first, append only their own section, and write only inside the
 `services:` paths in its header. The file also sets the final status words (`DONE`,
 `DONE_WITH_CONCERNS`, `BLOCKED`, `NEEDS_CONTEXT`) and bars paid, deploy, or shared-state actions
 unless the brief authorizes them.
@@ -113,36 +117,53 @@ Review findings go back to `coder`, for at most two fix rounds.
 
 ## Hooks and guardrails
 
-`hooks/block-direct-main-push.sh` is a `PreToolUse` hook on the `Bash` tool. Before a shell command
-runs, the script reads the command text from the hook input. It exits with code 2 (blocked) when
-the text contains `git push` (matched as `\bgit[[:space:]]+push\b`) and either:
+Two `PreToolUse` hooks on the `Bash` tool. Each exits 2 (blocked) with a message, 0 to allow.
+Unreadable hook input or an error while checking also exits 2. Only the main-push hook has a shell
+wrapper, so only it also blocks when `node` is missing or the script fails to load;
+`require-merge-gate.mjs` is run by `node` directly, and a load failure there exits 1 (not blocking).
 
-- `main` or `master` appears as a whitespace- or colon-delimited word anywhere in the command, or
-- the command is a bare `git push`, optionally followed by `origin` or `upstream`, anchored at the
-  start of the command (`^git`), while the current branch is `main` or `master`.
+Both read only real commands. The command text is split into simple commands, respecting quotes,
+`\` escapes and line continuations, `#` comments and `$((...))`; `$(...)` and backticks are checked,
+inside double quotes too; shell keywords (`if`, `then`, `do`, `{`, `!`) and prefix commands (`env`,
+`timeout`, `nice`, `nohup`, `sudo`, `exec`, `time`, `VAR=x`) are skipped; `sh/bash/zsh -c '...'` and
+`eval ...` are checked as their inner command. A heredoc body is skipped as data, unless a shell may
+read it (`bash <<EOF`, `ssh host <<EOF`, `cat <<EOF | bash`), and then it is checked as commands, as
+is a here-string to a shell (`bash <<< '...'`). They cover only Claude Code Bash calls: a command typed
+in a plain terminal, or a script that runs git or gh itself, is not checked. Tests:
+`node --test hooks/*.test.mjs`.
 
-The first rule is over-broad: `git push origin feat && echo main` is blocked even though it pushes
-only `feat`. Any command whose text contains a `git push` and the word `main` is blocked, even an
-unrelated one such as a `gh issue create` whose body mentions both. The check reads command text
-only. These pushes to main are NOT blocked:
+Known gaps (contrived; the hooks stop mistakes, not a determined bypass): `env -S '...'`, combined
+`sudo -iu`, `bash -c "$(cat)" <<EOF`, `xargs`, and commands built from variables (`$cmd`).
 
-- `git push -u origin HEAD` while on main (no `main` word; the bare-push check does not match `HEAD`).
-- `cd /repo && git push` while on main (the bare-push check is anchored with `^git`).
-- `git -C /repo push origin main` (the pattern needs `push` right after `git`).
-- `git push origin +main` (a force push; `+main` is not preceded by whitespace or a colon).
-- `git push origin HEAD:refs/heads/main` (`refs/heads/main` is not a delimited word).
+**`hooks/block-direct-main-push.sh`** (logic in `block-direct-main-push.mjs`) blocks any `git push`
+that would update `main` or `master`, in any repo:
 
-The block message tells the agent to branch, open a PR, and get a review first. Pushes to other
-branches with none of the above pass. These gaps are tracked in #3 (`abhishek140389/claude-agents`).
-The hook covers only Claude Code Bash calls. A push typed in a plain terminal is not checked.
+- an explicit destination in any spelling: `main`, `+main`, `HEAD:main`, `@:main`,
+  `x:refs/heads/main`, `x:heads/main`, `:main`, `--delete main`, with `git -C dir` or `/usr/bin/git`;
+- `HEAD`, `@`, or no refspec, while the current branch is `main`, or its push target (`@{push}`) is;
+- every-branch pushes: `--all`, `--mirror`, `--branches`, `:`, and wildcard refspecs.
 
-The hook is wired in `settings.json` under `hooks.PreToolUse`:
+Not covered: a bare push from another branch that `push.default=matching` or a `remote.<name>.push`
+refspec maps onto main.
+
+**`hooks/require-merge-gate.mjs`** applies to the repos in its `GATED_REPOS`
+(`content-sentinel-agent`, and the `agent-platform` monorepo, whose gate is
+`agents/sentinel/scripts/merge-gate.mjs`). In those repos it:
+
+- blocks every raw merge (`gh pr merge`, `gh api .../pulls/N/merge`) and names the gate command;
+- blocks adding the `large-pr` label, which only a human applies;
+- blocks a gate run with `--merge` when the local gate differs from `origin/dev`, or when the PR edits
+  gate tooling in any folder: `scripts/merge-gate*.mjs`, `scripts/pre-push*.mjs`, `.github/`,
+  `.githooks/`, any `package.json` or `REVIEW.md`. A human merges those.
+
+Wiring in `settings.json` under `hooks.PreToolUse`:
 
 ```json
 {
   "matcher": "Bash",
   "hooks": [
-    { "type": "command", "command": "bash \"$HOME/.claude/hooks/block-direct-main-push.sh\"" }
+    { "type": "command", "command": "bash \"$HOME/.claude/hooks/block-direct-main-push.sh\"" },
+    { "type": "command", "command": "node \"$HOME/.claude/hooks/require-merge-gate.mjs\"" }
   ]
 }
 ```
@@ -169,5 +190,5 @@ Top-level keys only. Values are not copied here.
   applies only in that repo. The global file covers: working standard, services-first architecture,
   LLM calls, latent vs deterministic work, tests and evals, tech choices, completion status,
   confusion protocol, safety, after every task, PR review, no assuming, and communication.
-- No build or deploy step exists in this repo. Verify changes by reading the diff and checking
-  `git status`.
+- No build or deploy step exists in this repo. Hook changes: run `node --test hooks/*.test.mjs`.
+  Everything else: read the diff and check `git status`.
