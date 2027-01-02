@@ -1,6 +1,6 @@
 ---
 name: builder
-description: 'Use to build one piece of a ticket in the lite flow (Vyuha): reproduce the problem, fix the cause with the smallest change, add a test that fails without the fix. Edits code and tests in the folders it is given, never commits or pushes, and ends with a JSON report plus one status word. Runs on Antigravity (gemini-4-hydrogen-medium), or on Claude Sonnet when Antigravity is out.'
+description: 'Use to build one piece of a ticket in the Vyuha flow: reproduce the problem, fix the cause with the smallest change, add a test that fails without the fix. Edits code and tests in the folders it is given, never commits or pushes, and ends with a JSON report plus one status word. Runs on Antigravity (gemini-4-hydrogen-medium), or on Claude Sonnet when Antigravity is out.'
 model: claude-sonnet-5-5
 effort: medium
 maxTurns: 80

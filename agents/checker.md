@@ -1,6 +1,6 @@
 ---
 name: checker
-description: 'Use to check one whole ticket with your own probes, as an independent second pair of eyes (Vyuha lite flow). Gets only the ticket text and the code before and after the change, writes probes in probe/ only, and reports only problems that a probe shows. Never edits the code, never reads the PR, notes or git history. Sonnet by default, Opus when the builder was Claude.'
+description: 'Use to check one whole ticket with your own probes, as an independent second pair of eyes (Vyuha flow). Gets only the ticket text and the code before and after the change, writes probes in probe/ only, and reports only problems that a probe shows. Never edits the code, never reads the PR, notes or git history. Sonnet by default, Opus when the builder was Claude.'
 model: claude-sonnet-5-5
 effort: medium
 maxTurns: 80
