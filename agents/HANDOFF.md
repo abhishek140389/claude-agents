@@ -1,7 +1,8 @@
 # Handoff contract
 
 Every agent in the build fleet shares state through one file per task:
-`.agents/<task-slug>/brief.md`, in the repo being worked on.
+`../.agents/<repo-name>/<task-slug>/brief.md`, outside the git repo being worked on
+(never create `.agents/` inside a git working tree).
 
 ## Format
 

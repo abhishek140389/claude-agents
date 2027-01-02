@@ -53,6 +53,13 @@ On high-stakes ambiguity (two plausible architectures, request contradicts exist
 - Docs for feature or fix work go in that work's branch and PR, in the same diff.
 - Docs-only or housekeeping work uses the repo's ONE `chore/housekeeping` branch, reused every time. Missing: create it, no asking. Behind: fast-forward it to the default branch first. Neither case fits: ask, do not invent a branch.
 
+## Workspace hygiene
+- Keep `codebase/aem/` and `codebase/agentic/` to active git repos only (one checkout per remote).
+- Non-repo docs, interview prep, diagrams, and audits go in `codebase/documents/{career,interview-prep,diagrams,notes-and-plans}/`; one-off scratch scripts go in `/tmp/`.
+- Task briefs live outside git repos at `codebase/agentic/.agents/<repo-name>/<task-slug>/brief.md`.
+- Temporary worktrees go in `~/.worktrees/<repo>/<slug>` and are removed after PR merge (not at push). Exception: Vyuha manages its own worktrees in `$VYUHA_HOME/worktrees`.
+- Dormant repos (>30 days) are report-only; never auto-delete or auto-commit WIP. Check with `platform-config/scripts/housekeeping-check.sh`.
+
 ## Ending a task
 Tasks that changed files or system state run these steps in this order. Tasks that changed nothing (questions, analysis) skip to step 4.
 1. Review. Applies to any push that opens or updates a PR: before pushing, review the changes with a fresh-context subagent, not inline. It doesn't carry the bias of the agent that just wrote the code. Restrict any code-reviewer subagent to read-only tools (flag issues, don't edit) and check its config into the repo so the whole team uses the same reviewer.
