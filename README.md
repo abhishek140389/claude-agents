@@ -34,7 +34,7 @@ pick the agent), `model`, `effort` (optional), `maxTurns`, and `tools`. "Writes"
 | Agent | Use it when | Tools | Writes |
 |---|---|---|---|
 | `architect` | Work crosses a service boundary or changes a contract or schema. Rules on structure only. | Read, Grep, Glob, Bash | No |
-| `builder` | One piece of a ticket in the Vyuha lite flow: reproduce, smallest fix, a test that fails without it. Reports as JSON, never commits. | Read, Grep, Glob, Bash, Edit, Write | Yes |
+| `builder` | One piece of a ticket in the Vyuha flow: reproduce, smallest fix, a test that fails without it. Reports as JSON, never commits. | Read, Grep, Glob, Bash, Edit, Write | Yes |
 | `checker` | Independent check of one whole ticket with its own probes in `probe/`, from the ticket text and the code before and after only. | Read, Grep, Glob, Bash, Edit, Write | `probe/` only |
 | `code-reviewer` | Fresh-eyes review of a diff before a PR. Flags issues, suggests fixes. | Read, Grep, Glob, Bash, ReportFindings | No |
 | `coder` | Implementing a unit that is already planned, with its gate tests. | Read, Grep, Glob, Bash, Edit, Write | Yes |
