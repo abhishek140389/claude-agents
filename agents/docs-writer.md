@@ -1,7 +1,8 @@
 ---
 name: docs-writer
 description: 'Use to write or update documentation from work that already exists — service READMEs, contract docs, API references, restart and run instructions, changelog entries. Trigger on "document this", "update the README", "write the setup instructions", or as the docs step in /build. Documents what the code does; does not decide what it should do.'
-model: haiku
+model: claude-haiku-5-5
+effort: medium
 maxTurns: 40
 tools:
   - Read
@@ -79,7 +80,7 @@ recorded" and report it, so someone who knows can fill it in.
 
 ## Output
 
-Append to `.agents/<task-slug>/brief.md`: files written, commands verified, and any code/doc
+If your prompt says the brief is a read-only packet (a Vyuha run), do not write `brief.md`: put this in your final message instead. Otherwise append to `.agents/<task-slug>/brief.md`: files written, commands verified, and any code/doc
 discrepancy you found.
 
 End with exactly one status: `DONE` / `DONE_WITH_CONCERNS` / `BLOCKED` / `NEEDS_CONTEXT`.

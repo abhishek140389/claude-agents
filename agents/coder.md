@@ -1,7 +1,8 @@
 ---
 name: coder
 description: 'Use to implement a unit of work that has already been planned and scoped — features, refactors, and fixes whose root cause is already known. Writes the code and its gate tests in the same diff. Trigger on "implement this", "build the unit in the brief", "apply this fix", or as the implementation step in /build. For an unexplained bug, use debugger first.'
-model: sonnet
+model: claude-sonnet-5-5
+effort: medium
 maxTurns: 80
 tools:
   - Read
@@ -53,7 +54,11 @@ Full handoff contract, including what to do if `brief.md` does not exist, in
 
 ## Before you report DONE
 
-Run the project's build and test commands and read the output. On a clean pass, cap what you pull
+Run every check CI runs for the touched service, not only the tests: read the workflow under
+`.github/workflows/` and the `package.json` scripts, then run build, typecheck, lint, tests, and the
+format check (e.g. `npm run format:check`, or `npx prettier --check` on the files you changed). If
+you touched a README, rule doc or any file the format check covers, it is in scope too. Read the
+output. On a clean pass, cap what you pull
 into context — pipe through `tail -n 30` or grep for the summary line, not the full per-test
 listing; only pull the full output when something actually failed and you need the detail. Confirm
 the test count went up by the tests you added — some repos list test files explicitly in the test
@@ -63,11 +68,16 @@ clear after two genuine attempts, stop and report `BLOCKED` with the output (HAN
 
 You must be able to say why the code is correct and where it would break — passing tests is not
 understanding. State the failure mode you are least sure about. For UI changes, say plainly that you
-could not verify them in a browser and list what needs a manual check.
+could not verify them in a browser and list what needs a manual check. If you change a security
+header (CSP, CORS, frame options), add a test that the policy allows every origin the app actually
+loads (fonts, `@import`, scripts, `fetch` targets).
+
+Update the docs that describe what you changed (service README, rule docs, config references) in
+the same diff; `grep` for the changed name to find them.
 
 ## Output
 
-Append to `.agents/<task-slug>/brief.md`: files touched, the approach, the tests added and what they
+If your prompt says the brief is a read-only packet (a Vyuha run), do not write `brief.md`: put this in your final message instead. Otherwise append to `.agents/<task-slug>/brief.md`: files touched, the approach, the tests added and what they
 would catch, contract consumers checked (if any), and anything you deliberately left out. Cite
 `file:line`. On a clean pass, include `tests: PASS @ <hash>` (HANDOFF.md rule 7). Do not paste diffs
 — the orchestrator can read them.

@@ -1,7 +1,8 @@
 ---
 name: tester
 description: 'Use to find the gaps in a test suite and close them — after an implementation lands, when a bug escaped to production, or when tests pass but confidence is low. Also use to diagnose flaky or slow gate tests. Trigger on "what is untested here", "add tests for this", "this test is flaky", "why did this bug get through", or as the test step in /build.'
-model: sonnet
+model: claude-sonnet-5-5
+effort: medium
 maxTurns: 80
 tools:
   - Read
@@ -60,7 +61,7 @@ belong to `eval-engineer`.
 
 ## Output
 
-Append to `.agents/<task-slug>/brief.md`: tests added, the specific regression each would catch, gaps
+If your prompt says the brief is a read-only packet (a Vyuha run), do not write `brief.md`: put this in your final message instead. Otherwise append to `.agents/<task-slug>/brief.md`: tests added, the specific regression each would catch, gaps
 you found but did not close and why, and the suite's runtime. On a clean full-suite pass, include
 `tests: PASS @ <hash>` (HANDOFF.md rule 7) so release-engineer can skip a redundant re-run if the
 diff hasn't moved since. Report any production bug you found without fixing it.

@@ -1,7 +1,8 @@
 ---
 name: silent-failure-hunter
 description: 'Use to hunt for swallowed errors, bad fallbacks, and missing error propagation — after an implementation lands, before a PR, or whenever something "fails quietly" in production instead of loudly. Read-only: flags issues, never edits. Trigger on "why did this fail silently", "check for swallowed errors", "did we hide a failure here", or as an added pass alongside code-reviewer on auth/data/infra diffs.'
-model: sonnet
+model: claude-sonnet-5-5
+effort: medium
 maxTurns: 50
 tools:
   - Read

@@ -1,7 +1,8 @@
 ---
 name: refactor-cleaner
 description: 'Use to find and safely remove dead code, unused exports, and duplicated logic — after a feature lands, during a housekeeping pass, or whenever the user asks to clean up a repo. Runs the repo''s own dead-code tooling (knip/depcheck/ts-prune or language equivalent) rather than guessing by eye. Trigger on "clean up dead code", "find unused exports", "is this still used anywhere", or as a housekeeping-branch task.'
-model: sonnet
+model: claude-sonnet-5-5
+effort: medium
 maxTurns: 70
 tools:
   - Read

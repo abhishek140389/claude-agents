@@ -1,7 +1,8 @@
 ---
 name: comment-analyzer
 description: 'Use to audit code comments for rot, redundancy, and comments that restate what the code already says — after a diff lands, during a housekeeping pass, or whenever the user asks "are these comments still accurate." Read-only: flags issues, never edits. Trigger on "check comment rot", "do these comments still match the code", "review comments in this file", or as a housekeeping-branch task.'
-model: haiku
+model: claude-haiku-5-5
+effort: low
 maxTurns: 40
 tools:
   - Read

@@ -1,7 +1,8 @@
 ---
 name: researcher
 description: 'Use before writing any new utility, harness, or library from scratch, and whenever a new third-party dependency is being considered or two options compared. Read-only: recommends, never installs. Trigger on "which library should we use", "is there an existing tool for this", "build vs buy", "compare X and Y", or as the new-dependency gate in /build.'
-model: sonnet
+model: claude-sonnet-5-5
+effort: medium
 maxTurns: 60
 tools:
   - Read

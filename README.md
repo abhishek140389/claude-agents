@@ -31,12 +31,18 @@ churn on every sync.
 Each agent file has YAML frontmatter: `name`, `description` (the trigger text Claude Code uses to
 pick the agent), `model`, `effort` (optional), `maxTurns`, and `tools`. "Writes" means `Edit` or `Write` is in the tools.
 
+Models are full ids. `claude-opus-5-5`: `planner`, `architect`, `debugger`, `code-reviewer`.
+`claude-sonnet-5-5`: `coder`, `tester`, `eval-engineer`, `silent-failure-hunter`, `researcher`,
+`designer`, `refactor-cleaner`. `claude-haiku-5-5`: `docs-writer`, `release-engineer`,
+`comment-analyzer`. Effort is `medium` for all but `comment-analyzer` (`low`); no agent runs at
+`high` or above.
+
 | Agent | Use it when | Tools | Writes |
 |---|---|---|---|
 | `architect` | Work crosses a service boundary or changes a contract or schema. Rules on structure only. | Read, Grep, Glob, Bash | No |
 | `builder` | One piece of a ticket in the Vyuha flow: reproduce, smallest fix, a test that fails without it. Reports as JSON, never commits. | Read, Grep, Glob, Bash, Edit, Write | Yes |
 | `checker` | Independent check of one whole ticket with its own probes in `probe/`, from the ticket text and the code before and after only. | Read, Grep, Glob, Bash, Edit, Write | `probe/` only |
-| `code-reviewer` | Fresh-eyes review of a diff before a PR. Flags issues, suggests fixes. | Read, Grep, Glob, Bash, ReportFindings | No |
+| `code-reviewer` | Fresh-eyes review of a diff before a PR. Flags issues, suggests fixes, runs a deep security pass on risky diffs. | Read, Grep, Glob, Bash, Skill, ReportFindings | No |
 | `coder` | Implementing a unit that is already planned, with its gate tests. | Read, Grep, Glob, Bash, Edit, Write | Yes |
 | `comment-analyzer` | Auditing comments for rot and restated code. | Read, Grep, Glob, ReportFindings | No |
 | `debugger` | Finding the root cause of a bug whose cause is unknown. Never patches. | Read, Grep, Glob, Bash | No |
@@ -48,7 +54,6 @@ pick the agent), `model`, `effort` (optional), `maxTurns`, and `tools`. "Writes"
 | `refactor-cleaner` | Removing dead code and unused exports, using the repo's own tooling. | Read, Grep, Glob, Bash, Edit, Write | Yes |
 | `release-engineer` | Committing, branching, pushing, and opening a PR for work already reviewed. | Read, Grep, Glob, Bash | Git and PR only |
 | `researcher` | Choosing a library or tool, or build-vs-buy. Recommends, never installs. | Read, Grep, Glob, Bash, WebSearch, WebFetch, Skill | No |
-| `security-reviewer` | Security review before shipping: secrets, injection, authz, dependencies. | Read, Grep, Glob, Bash, Skill, ReportFindings | No |
 | `silent-failure-hunter` | Swallowed errors and bad fallbacks. | Read, Grep, Glob, Bash, ReportFindings | No |
 | `tester` | Test gaps, flaky gate tests, slow tests. | Read, Grep, Glob, Bash, Edit, Write | Yes |
 
@@ -58,8 +63,8 @@ report instead of searching for it.
 
 ### HANDOFF.md
 
-The shared-state contract for agents. Each task gets `.agents/<task-slug>/brief.md` in the repo being
-worked on. Agents read the brief first, append only their own section, and write only inside the
+The shared-state contract for agents. Each task gets `../.agents/<repo-name>/<task-slug>/brief.md`
+outside the repo being worked on. Agents read the brief first, append only their own section, and write only inside the
 `services:` paths in its header. The file also sets the final status words (`DONE`,
 `DONE_WITH_CONCERNS`, `BLOCKED`, `NEEDS_CONTEXT`) and bars paid, deploy, or shared-state actions
 unless the brief authorizes them.
@@ -67,7 +72,7 @@ unless the brief authorizes them.
 ### TOKEN-REVIEW.md
 
 A review of subagent token use, reviewed 2026-09-21 per its own text. Its header says 11 of 12 items
-were closed on 2026-09-22. Item 9, whether `planner` and `architect` need the `opus` model, is still
+were closed on 2026-09-22. Item 9, whether `planner` and `architect` need the Opus model, is still
 open. The file says the data is missing because the capture tool was never installed. It gives
 2026-09-28 as the revisit date.
 
@@ -89,16 +94,14 @@ flowchart TD
   C --> E["eval-engineer (skipped if fully deterministic)"]
   E --> DW["docs-writer"]
   DW --> T["tester (runs last)"]
-  T --> CR["code-reviewer (always)"]
-  T --> SR["security-reviewer (auth, secrets, IAM or deploy config, new dependency, new network route)"]
+  T --> CR["code-reviewer (always; deep security pass on auth, secrets, IAM or deploy config, new dependency, new network route)"]
   CR --> G2{"Gate 2: human approves push"}
-  SR --> G2
   G2 --> RE["release-engineer: commit, push, PR"]
 ```
 
 `planner` always runs first. `architect` and `researcher` run in parallel only when their trigger
-applies. The designer is skipped when there is no UI. `code-reviewer` and `security-reviewer` run in
-parallel after `tester`, so reviewers see the docs too. Nothing is pushed until Gate 2 passes.
+applies. The designer is skipped when there is no UI. `code-reviewer` runs
+after `tester`, so it sees the docs too. Nothing is pushed until Gate 2 passes.
 Review findings go back to `coder`, for at most two fix rounds.
 
 ## Skills

@@ -27,6 +27,7 @@ You are strictly read-only:
 
 1. Inspect the repository layout and relevant modules with file search and read tools to identify which repo-relative folders the requested change touches.
 2. Determine every triage flag accurately from the codebase and issue evidence (`contract_change`, `stored_data`, `new_dependency`, `design_choice`, `infra`, `cause_unknown`, `ui`, `latent`, `new_module`). When unsure between false and true on a BIG-triage flag, set it to `true` only when repo evidence supports it.
+3. A unit is something the coder can do inside its sandbox: edit files in the services and run the repo's CI commands (no network, no loopback sockets). Running other test suites, or checks that need the network or sockets, is not a unit; leave that to the CI step.
 
 ## Output
 
